@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>গানের লিরিক্স ম্যানেজার</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; padding: 6px; 
+            background: #f4f6f8; 
+            font-size: 12px; line-height: 1.3;
+            padding-top: 150px;
+        }
+        
+        /* অডিও প্লেয়ার */
+        .audio-player {
+            position: sticky;
+            top: 0; left: 0; right: 0;
+            background: linear-gradient(135deg, #4a00e0 0%, #8e2de2 100%);
+            color: white;
+            padding: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 1000;
+            border-radius: 0 0 12px 12px;
+        }
+        
+        .player-main {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .player-btn {
+            background: rgba(255,255,255,0.25);
+            border: none;
+            color: white;
+            padding: 7px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            touch-action: manipulation;
+            transition: transform 0.15s;
+        }
+        .player-btn:active { transform: scale(0.95); }
+                .skip-controls { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
+        .skip-btn {
+            background: rgba(255,255,255,0.18);
+            border: none; color: white;
+            padding: 4px 7px; border-radius: 6px;
+            cursor: pointer; font-size: 10px; font-weight: 700;
+            touch-action: manipulation;
+        }
+        
+        /* স্পিড কন্ট্রোল */
+        .speed-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 8px;
+            border-radius: 20px;
+            margin-left: auto;
+        }
+        .speed-btn {
+            background: #fff;
+            color: #333;
+            border: none;
+            width: 26px; height: 26px;
+            border-radius: 50%;
+            font-weight: bold; font-size: 14px;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: background 0.2s;
+        }
+        .speed-btn:active { background: #e0e0e0; }
+        .speed-label { font-size: 11px; font-weight: 700; min-width: 38px; text-align: center; color: #fff; }
+        
+        .current-song-info { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; min-width: 70px; margin-left: 4px; }
+        .file-select-btn { background: #00c853; border: none; color: white; padding: 6px 10px; border-radius: 15px; cursor: pointer; font-size: 11px; font-weight: 600; }
+        
+        .progress-bar { width: 100%; height: 5px; background: rgba(255,255,255,0.3); border-radius: 3px; margin: 6px 0; cursor: pointer; }
+        .progress-fill { height: 100%; background: #00ffcc; border-radius: 3px; width: 0%; transition: width 0.1s linear; }
+        .time-display { display: flex; justify-content: space-between; font-size: 10px; opacity: 0.95; }
+        
+        /* পেজিং */
+        .pagination-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 3px; margin-bottom: 8px; background: #fff; padding: 5px; border: 1px solid #ddd; border-radius: 6px; }
+        .page-btn { padding: 6px 2px; cursor: pointer; border: 1px solid #ccc; background: #fafafa; text-align: center; font-weight: 600; font-size: 11px; border-radius: 4px; }
+        .page-btn.active { background: #4a00e0; color: white; border-color: #3a00b0; }
+
+        /* কন্ট্রোল বার */
+        .controls { display: flex; gap: 5px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; background: #fff; padding: 6px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+        .btn { padding: 6px 10px; cursor: pointer; border: none; color: white; font-size: 11px; border-radius: 5px; flex-shrink: 0; font-weight: 600; }
+        .btn-search { background: #ff9800; color: #000; }
+        .btn-print { background: #009688; }        .btn-add { background: #2196f3; }
+        .btn-backup { background: #607d8b; }
+        .btn-restore { background: #795548; }
+        
+        input, textarea { touch-action: pan-y; -webkit-user-select: text; user-select: text; }
+        input[type="number"] { padding: 6px; width: 70px; border: 1px solid #ccc; border-radius: 5px; font-size: 12px; }
+
+        /* টেবিল */
+        .table-wrapper { overflow-x: auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; min-width: 500px; }
+        th, td { border: 1px solid #eee; padding: 6px 4px; text-align: center; vertical-align: middle; }
+        th { background-color: #37474f; color: white; font-size: 11px; padding: 6px 3px; letter-spacing: 0.5px; }
+        .title-cell { min-width: 130px; max-width: 250px; white-space: pre-wrap; word-break: break-word; text-align: left; padding: 6px; font-weight: 600; color: #2c3e50; }
+        
+        .action-btn { padding: 4px 8px; margin: 1px; cursor: pointer; border: none; color: white; border-radius: 4px; font-size: 11px; font-weight: 600; transition: opacity 0.2s; }
+        .action-btn:active { opacity: 0.8; }
+        .btn-note { background: #9c27b0; }
+        .btn-info { background: #00bcd4; }
+        .btn-del { background: #f44336; }
+        .btn-edit { background: #ffc107; color: #000; }
+
+        /* ✨ কালারফুল অন্তরা গ্রিড */
+        .antara-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        @media(min-width: 600px) { .antara-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media(min-width: 900px) { .antara-grid { grid-template-columns: repeat(6, 1fr); } }
+        
+        .antara-box {
+            padding: 8px 6px;
+            border-radius: 10px;
+            border: 1px solid rgba(0,0,0,0.08);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            font-size: 10px;
+            line-height: 1.35;
+            word-break: break-word;
+            min-height: 45px;
+            transition: transform 0.2s;
+        }
+        .antara-box:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.12); }
+        .antara-box b { display: block; font-size: 10px; margin-bottom: 3px; font-weight: 700; opacity: 0.9; }
+        
+        .antara-box:nth-child(1) { background: linear-gradient(135deg, #e3f2fd, #bbdefb); color: #0d47a1; }
+        .antara-box:nth-child(2) { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); color: #1b5e20; }
+        .antara-box:nth-child(3) { background: linear-gradient(135deg, #fff3e0, #ffe0b2); color: #e65100; }
+        .antara-box:nth-child(4) { background: linear-gradient(135deg, #f3e5f5, #e1bee7); color: #4a148c; }
+        .antara-box:nth-child(5) { background: linear-gradient(135deg, #fce4ec, #f8bbd0); color: #880e4f; }
+        .antara-box:nth-child(6) { background: linear-gradient(135deg, #e0f7fa, #b2ebf2); color: #006064; }
+
+        /* মডাল */
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.65); backdrop-filter: blur(3px); }
+        .modal-content { background-color: #fff; margin: 8% auto; padding: 14px; border-radius: 10px; width: 95%; max-width: 520px; position: relative; max-height: 88vh; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }        .modal-content.wide { max-width: 900px; margin: 5% auto; }
+        .close { position: absolute; right: 12px; top: 10px; font-size: 22px; font-weight: bold; cursor: pointer; color: #555; width: 28px; height: 28px; text-align: center; line-height: 28px; border-radius: 50%; background: #f0f0f0; }
+        .close:hover { background: #e0e0e0; }
+
+        /* এডিট ফর্ম */
+        .edit-layout { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+        @media(min-width: 700px) { .edit-layout { grid-template-columns: 220px 1fr; } }
+        .left-panel { display: flex; flex-direction: column; gap: 8px; }
+        .right-panel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        @media(max-width: 700px) { .right-panel { grid-template-columns: 1fr; } }
+        label { font-weight: 700; display: block; margin-bottom: 3px; font-size: 11px; color: #333; }
+        input[type="text"], textarea { width: 100%; padding: 7px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; font-size: 12px; background: #fafafa; }
+        input[type="text"]:focus, textarea:focus { border-color: #4a00e0; background: #fff; outline: none; }
+        textarea { height: 48px; resize: vertical; }
+
+        /* প্রিন্ট */
+        @media print {
+            body * { visibility: hidden; }
+            #printArea, #printArea * { visibility: visible; }
+            #printArea { position: absolute; left: 0; top: 0; width: 100%; padding: 20px; font-size: 14px; background: #fff; }
+            .audio-player, .controls, .pagination-container, #toast { display: none !important; }
+        }
+
+        /* টোস্ট নোটিফিকেশন */
+        #toast { visibility: hidden; min-width: 220px; background: #2c3e50; color: #fff; text-align: center; border-radius: 6px; padding: 10px 16px; position: fixed; z-index: 2000; left: 50%; bottom: 40px; transform: translateX(-50%); font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        #toast.show { visibility: visible; animation: toastin 0.3s ease, toastout 0.3s ease 2.2s forwards; }
+        @keyframes toastin { from {bottom: 10px; opacity: 0;} to {bottom: 40px; opacity: 1;} }
+        @keyframes toastout { from {bottom: 40px; opacity: 1;} to {bottom: 10px; opacity: 0;} }
+    </style>
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <!-- অডিও প্লেয়ার -->
+    <div class="audio-player">
+        <div class="player-main">
+            <button class="player-btn" id="playPauseBtn">চালু</button>
+            
+            <div class="skip-controls">
+                <button class="skip-btn" id="skipNeg10">-১০</button>
+                <button class="skip-btn" id="skipNeg5">-৫</button>
+                <button class="skip-btn" id="skipNeg3">-৩</button>
+                <button class="skip-btn" id="skipPos3">+৩</button>
+                <button class="skip-btn" id="skipPos5">+৫</button>
+                <button class="skip-btn" id="skipPos10">+১০</button>
+            </div>
+
+            <div class="speed-controls">
+                <button class="speed-btn" id="speedDown">−</button>                <span id="speedDisplay" class="speed-label">1.00x</span>
+                <button class="speed-btn" id="speedUp">+</button>
+            </div>
+            
+            <div class="current-song-info" id="currentSongInfo">কোনো গান নেই</div>
+            
+            <input type="file" id="localAudioInput" accept="audio/*" style="display:none">
+            <button class="file-select-btn" id="selectFileBtn">গান নির্বাচন</button>
+        </div>
+        
+        <div class="progress-bar" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        
+        <div class="time-display">
+            <span id="currentTime">0:00</span>
+            <span id="totalTime">0:00</span>
+        </div>
+    </div>
+
+    <audio id="audioPlayer" preload="metadata"></audio>
+
+    <div class="pagination-container" id="pagination"></div>
+    
+    <div class="controls">
+        <input type="number" id="searchInput" placeholder="নম্বর লিখুন">
+        <button class="btn btn-search" id="searchBtn">খুঁজুন</button>
+        <button class="btn btn-print" id="printBtn">প্রিন্ট</button>
+        <button class="btn btn-add" id="addBtn">+ নতুন</button>
+        <button class="btn btn-backup" id="backupBtn">ব্যাকআপ</button>
+        <button class="btn btn-restore" id="restoreBtn">রিস্টোর</button>
+        <input type="file" id="restoreInput" accept=".json" style="display:none">
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th width="40">#</th>
+                    <th>শিরোনাম</th>
+                    <th width="50">নোট</th>
+                    <th width="50">তথ্য</th>
+                    <th width="50">ডিলিট</th>
+                    <th width="50">এডিট</th>
+                </tr>
+            </thead>
+            <tbody id="songTableBody"></tbody>
+        </table>
+    </div>
+    <!-- মডালস -->
+    <div id="noteModal" class="modal"><div class="modal-content"><span class="close" id="closeNote">&times;</span><h3 style="text-align:center; font-size:15px; margin:6px 0; color:#333;">নোট দেখুন</h3><div id="noteContent" style="padding:12px; white-space:pre-wrap; font-size:12px; background:#f8f9fa; border-radius:6px; min-height:60px; color:#222;"></div></div></div>
+    <div id="infoModal" class="modal"><div class="modal-content" style="max-width:340px;"><span class="close" id="closeInfo">&times;</span><h3 style="text-align:center; font-size:15px; margin:6px 0; color:#333;">তথ্য</h3><div id="infoContent" style="padding:12px; font-size:12px; line-height:1.6; color:#444;"></div></div></div>
+    <div id="editModal" class="modal"><div class="modal-content wide"><span class="close" id="closeEdit">&times;</span><h3 id="modalTitle" style="text-align:center; font-size:15px; margin:6px 0; color:#333;">লিরিক্স এডিট</h3><div class="edit-layout"><div class="left-panel"><div><label>গীতিকার</label><input type="text" id="editLyricist"></div><div><label>শিল্পী</label><input type="text" id="editSinger"></div><div><label>লিংক</label><input type="text" id="editLink"></div><div style="border-top:1px solid #eee; padding-top:8px; margin-top:6px;"><label>শিরোনাম</label><input type="text" id="editTitle" style="font-weight:bold;"></div><div style="margin-top:6px;"><label>নোট</label><textarea id="editNote" style="height:65px;"></textarea></div></div><div class="right-panel"><div><label>অন্তরা ১</label><textarea id="editAntara1"></textarea></div><div><label>অন্তরা ২</label><textarea id="editAntara2"></textarea></div><div><label>অন্তরা ৩</label><textarea id="editAntara3"></textarea></div><div><label>অন্তরা ৪</label><textarea id="editAntara4"></textarea></div><div><label>অন্তরা ৫</label><textarea id="editAntara5"></textarea></div><div><label>অন্তরা ৬</label><textarea id="editAntara6"></textarea></div></div></div><input type="hidden" id="editIndex"><button class="btn btn-add" style="width:100%; margin-top:14px; padding:9px; font-size:13px;" id="saveBtn">সেভ করুন</button></div></div>
+
+    <div id="printArea" style="display:none;"><h2 style="text-align:center; font-size:16px; margin:0 0 12px 0; color:#333;">গানের বিস্তারিত</h2><div id="printContent"></div></div>
+
+<script>
+// ================= গ্লোবাল ভেরিয়েবল =================
+let songs = [];
+let currentPage = 1;
+const itemsPerPage = 30;
+let isPlaying = false;
+let currentAudioUrl = null;
+let currentSpeed = 1.0;
+
+// ================= DOM রেফারেন্স =================
+const audio = document.getElementById('audioPlayer');
+const playPauseBtn = document.getElementById('playPauseBtn');
+const progressBar = document.getElementById('progressBar');
+const progressFill = document.getElementById('progressFill');
+const currentTimeEl = document.getElementById('currentTime');
+const totalTimeEl = document.getElementById('totalTime');
+const currentSongInfo = document.getElementById('currentSongInfo');
+const localAudioInput = document.getElementById('localAudioInput');
+const selectFileBtn = document.getElementById('selectFileBtn');
+const speedDisplay = document.getElementById('speedDisplay');
+
+// ================= ইউটিলিটি ফাংশন =================
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'show';
+    setTimeout(() => t.className = t.className.replace('show', ''), 2400);
+}
+
+function formatTime(sec) {
+    if (!sec || isNaN(sec)) return '0:00';
+    const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+// ✨ অডিও কন্ট্রোল বাইন্ডার (কিবোর্ড ফিক্স সহ)
+function attachAudioControl(id, action) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', function(e) {
+        const active = document.activeElement;
+        if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) {
+            e.preventDefault(); // ফোকাস সরানো ও কিবোর্ড বন্ধ হওয়া রোধ
+        }        action();
+    });
+    el.addEventListener('click', function(e) { e.preventDefault(); }); // গোস্ট ক্লিক রোধ
+}
+
+// ================= অডিও প্লেয়ার লজিক =================
+
+selectFileBtn.addEventListener('click', () => localAudioInput.click());
+
+localAudioInput.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+    currentAudioUrl = URL.createObjectURL(file);
+    audio.src = currentAudioUrl;
+    currentSongInfo.textContent = file.name;
+    
+    audio.load();
+    audio.onloadedmetadata = function() {
+        totalTimeEl.textContent = formatTime(audio.duration);
+        audio.play().then(() => {
+            isPlaying = true; playPauseBtn.textContent = 'বিরতি';
+        }).catch(() => showToast('গান প্লে করতে সমস্যা হয়েছে'));
+    };
+    audio.onerror = () => showToast('অডিও লোড ব্যর্থ');
+    e.target.value = '';
+});
+
+function togglePlay() {
+    if (!audio.src) { showToast('প্রথমে গান নির্বাচন করুন'); return; }
+    if (isPlaying) { audio.pause(); playPauseBtn.textContent = 'চালু'; isPlaying = false; }
+    else {
+        audio.play().then(() => { playPauseBtn.textContent = 'বিরতি'; isPlaying = true; })
+             .catch(() => showToast('প্লে করতে সমস্যা হয়েছে'));
+    }
+}
+
+function skipAudio(sec) {
+    if (!audio.duration) return;
+    audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + sec));
+}
+
+function updateSpeedUI() {
+    speedDisplay.textContent = currentSpeed.toFixed(2) + 'x';
+    audio.playbackRate = currentSpeed;
+}
+
+function changeSpeed(delta) {
+    currentSpeed = Math.round((currentSpeed + delta) * 100) / 100; // ফ্লোট নির্ভুলতা    currentSpeed = Math.max(0.25, Math.min(3.00, currentSpeed));
+    updateSpeedUI();
+}
+
+// কন্ট্রোল বাইন্ডিং
+attachAudioControl('playPauseBtn', togglePlay);
+attachAudioControl('skipNeg10', () => skipAudio(-10));
+attachAudioControl('skipNeg5', () => skipAudio(-5));
+attachAudioControl('skipNeg3', () => skipAudio(-3));
+attachAudioControl('skipPos3', () => skipAudio(3));
+attachAudioControl('skipPos5', () => skipAudio(5));
+attachAudioControl('skipPos10', () => skipAudio(10));
+attachAudioControl('speedDown', () => changeSpeed(-0.25));
+attachAudioControl('speedUp', () => changeSpeed(0.25));
+
+progressBar.addEventListener('click', function(e) {
+    if (!audio.duration) return;
+    const pct = (e.clientX - progressBar.getBoundingClientRect().left) / progressBar.getBoundingClientRect().width;
+    audio.currentTime = pct * audio.duration;
+});
+
+audio.addEventListener('timeupdate', function() {
+    if (audio.duration) {
+        progressFill.style.width = (audio.currentTime / audio.duration * 100) + '%';
+        currentTimeEl.textContent = formatTime(audio.currentTime);
+    }
+});
+audio.addEventListener('ended', function() { isPlaying = false; playPauseBtn.textContent = 'চালু'; progressFill.style.width = '0%'; });
+
+// ================= ডাটা ম্যানেজমেন্ট =================
+function newSong(id) {
+    return { id, title: '', lyricist: '', singer: '', link: '', note: '', antara1: '', antara2: '', antara3: '', antara4: '', antara5: '', antara6: '' };
+}
+function loadSongs() {
+    try { const d = localStorage.getItem('lyricsSongs'); if (d) songs = JSON.parse(d); } catch(e) { songs = []; }
+}
+function saveSongs() {
+    try { localStorage.setItem('lyricsSongs', JSON.stringify(songs)); } catch(e) { showToast('সেভ করতে সমস্যা হয়েছে'); }
+}
+
+// ================= পেজিনেশন ও টেবিল =================
+function renderPagination() {
+    const c = document.getElementById('pagination'); c.innerHTML = '';
+    const total = Math.max(1, Math.ceil(songs.length / itemsPerPage));
+    if (currentPage > total) currentPage = total;
+    for (let i = 1; i <= total; i++) {
+        const b = document.createElement('button');
+        b.className = 'page-btn' + (i === currentPage ? ' active' : '');
+        b.textContent = i;
+        b.onclick = () => { currentPage = i; renderPagination(); renderTable(); };        c.appendChild(b);
+    }
+}
+
+function renderTable() {
+    const tb = document.getElementById('songTableBody'); tb.innerHTML = '';
+    if (songs.length === 0) { 
+        tb.innerHTML = '<tr><td colspan="6" style="padding:25px; text-align:center; color:#666;">কোনো গান নেই। "+ নতুন" বাটনে চাপুন।</td></tr>'; 
+        return; 
+    }
+    
+    const start = (currentPage - 1) * itemsPerPage;
+    songs.slice(start, start + itemsPerPage).forEach((song, idx) => {
+        const rIdx = start + idx;
+        const tr1 = document.createElement('tr');
+        tr1.innerHTML = `<td>${song.id}</td><td class="title-cell">${song.title||'---'}</td>
+            <td><button class="action-btn btn-note">নোট</button></td>
+            <td><button class="action-btn btn-info">তথ্য</button></td>
+            <td><button class="action-btn btn-del">ডিলিট</button></td>
+            <td><button class="action-btn btn-edit">এডিট</button></td>`;
+        tb.appendChild(tr1);
+        
+        tr1.querySelector('.btn-note').onclick = e => { e.stopPropagation(); showNote(rIdx); };
+        tr1.querySelector('.btn-info').onclick = e => { e.stopPropagation(); showInfo(rIdx); };
+        tr1.querySelector('.btn-del').onclick = e => { e.stopPropagation(); deleteSong(rIdx); };
+        tr1.querySelector('.btn-edit').onclick = e => { e.stopPropagation(); openEdit(rIdx); };
+        
+        const tr2 = document.createElement('tr'); tr2.style.background = '#fafbfc';
+        const td = document.createElement('td'); td.colSpan = 6; td.style.padding = '4px';
+        const g = document.createElement('div'); g.className = 'antara-grid';
+        for(let n=1; n<=6; n++) {
+            const b = document.createElement('div'); b.className = 'antara-box';
+            b.innerHTML = `<b>অন্তরা ${n}</b><span>${song['antara'+n]||'খালি'}</span>`;
+            g.appendChild(b);
+        }
+        td.appendChild(g); tr2.appendChild(td); tb.appendChild(tr2);
+    });
+}
+
+// ================= ক্রিয়াকলাপ =================
+document.getElementById('addBtn').onclick = function() {
+    const id = songs.length ? songs[songs.length-1].id + 1 : 1;
+    songs.push(newSong(id)); currentPage = Math.ceil(songs.length/itemsPerPage);
+    renderPagination(); renderTable(); saveSongs(); openEdit(songs.length-1);
+};
+
+function showNote(i) { document.getElementById('noteContent').textContent = songs[i].note||'কোনো নোট লেখা হয়নি।'; document.getElementById('noteModal').style.display='block'; }
+document.getElementById('closeNote').onclick = () => document.getElementById('noteModal').style.display='none';
+
+function showInfo(i) {    const s=songs[i];
+    document.getElementById('infoContent').innerHTML=`<p><b>শিল্পী:</b> ${s.singer||'-'}</p><p><b>গীতিকার:</b> ${s.lyricist||'-'}</p><p><b>লিংক:</b> ${s.link||'-'}</p>`;
+    document.getElementById('infoModal').style.display='block';
+}
+document.getElementById('closeInfo').onclick = () => document.getElementById('infoModal').style.display='none';
+
+function openEdit(i) {
+    const s=songs[i];
+    document.getElementById('editIndex').value=i; document.getElementById('editTitle').value=s.title||'';
+    document.getElementById('editLyricist').value=s.lyricist||''; document.getElementById('editSinger').value=s.singer||'';
+    document.getElementById('editLink').value=s.link||''; document.getElementById('editNote').value=s.note||'';
+    for(let j=1;j<=6;j++) document.getElementById('editAntara'+j).value=s['antara'+j]||'';
+    document.getElementById('modalTitle').textContent='লিরিক্স এডিট (ক্রমিক: '+s.id+')';
+    document.getElementById('editModal').style.display='block';
+}
+document.getElementById('closeEdit').onclick = () => document.getElementById('editModal').style.display='none';
+
+document.getElementById('saveBtn').onclick = function() {
+    const i = parseInt(document.getElementById('editIndex').value);
+    if (isNaN(i)) return;
+    const s=songs[i];
+    s.title=document.getElementById('editTitle').value; s.lyricist=document.getElementById('editLyricist').value;
+    s.singer=document.getElementById('editSinger').value; s.link=document.getElementById('editLink').value;
+    s.note=document.getElementById('editNote').value;
+    for(let j=1;j<=6;j++) s['antara'+j]=document.getElementById('editAntara'+j).value;
+    saveSongs(); document.getElementById('editModal').style.display='none'; renderTable(); showToast('✅ সেভ হয়েছে!');
+};
+
+function deleteSong(i) { if(confirm('এই গানটি ডিলিট করবেন?')) { songs.splice(i,1); saveSongs(); renderPagination(); renderTable(); showToast('🗑️ ডিলিট হয়েছে'); } }
+
+document.getElementById('searchBtn').onclick = function() {
+    const v=document.getElementById('searchInput').value.trim();
+    if(!v){showToast('সিরিয়াল নম্বর লিখুন');return;}
+    const i=songs.findIndex(s=>s.id==v);
+    if(i!==-1){currentPage=Math.ceil((i+1)/itemsPerPage);renderPagination();renderTable();}
+    else showToast('এই নম্বরে কোনো গান পাওয়া যায়নি');
+};
+
+document.getElementById('printBtn').onclick = function() {
+    const v=document.getElementById('searchInput').value.trim();
+    if(!v){showToast('আগে সিরিয়াল দিয়ে খুঁজুন');return;}
+    const s=songs.find(song=>song.id==v);
+    if(s){
+        let h=`<p><b>ক্রমিক:</b> ${s.id} | <b>শিরোনাম:</b> ${s.title}</p><p><b>শিল্পী:</b> ${s.singer} | <b>গীতিকার:</b> ${s.lyricist}</p><hr>`;
+        for(let i=1;i<=6;i++) h+=`<p><b>অন্তরা ${i}:</b> ${s['antara'+i]||'-'}</p>`;
+        document.getElementById('printContent').innerHTML=h;
+        document.getElementById('printArea').style.display='block'; window.print();
+        document.getElementById('printArea').style.display='none';
+    }
+};
+document.getElementById('backupBtn').onclick = function() {
+    const b=new Blob([JSON.stringify(songs,null,2)],{type:'application/json'}), u=URL.createObjectURL(b);
+    const a=document.createElement('a'); a.href=u; a.download='lyrics_backup_'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(u);
+    showToast('💾 ব্যাকআপ ডাউনলোড হচ্ছে');
+};
+document.getElementById('restoreBtn').onclick = () => document.getElementById('restoreInput').click();
+document.getElementById('restoreInput').onchange = function(e) {
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=function(evt) {
+        try {
+            const d=JSON.parse(evt.target.result);
+            if(Array.isArray(d)){songs=d;currentPage=1;saveSongs();renderPagination();renderTable();showToast('✅ রিস্টোর সফল');}
+            else showToast('❌ ভুল ফাইল ফরম্যাট');
+        } catch(err){showToast('❌ ফাইল পড়তে সমস্যা');}
+    }; r.readAsText(f); e.target.value='';
+};
+
+window.onclick = function(e) { if(e.target.classList.contains('modal')) e.target.style.display='none'; };
+
+// ================= ইনিশিয়ালাইজেশন =================
+window.addEventListener('load', function() { loadSongs(); renderPagination(); renderTable(); updateSpeedUI(); });
+</script>
+</body>
+</html>
